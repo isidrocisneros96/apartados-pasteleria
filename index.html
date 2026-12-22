@@ -410,11 +410,12 @@ function subscribeToDB() {
   if(unsubscribe) unsubscribe();
   unsubscribe=onValue(dbRef(),(snap)=>{
     const data=snap.val();
-    let raw=data?Object.values(data):DATOS_INICIALES.map(p=>({...p}));
+    // Un control nuevo empieza vacío: nunca copiar datos de otro control
+    let raw=data?Object.values(data):[];
     const migrados=raw.map(migrarPedido);
     const necesitaMigrar=raw.some(p=>!Array.isArray(p.productos)||p.productos.length===0);
     pedidos=migrados;
-    if(!data||necesitaMigrar) saveAll();
+    if(data&&necesitaMigrar) saveAll();
     nextId=Math.max(...pedidos.map(p=>p.id),0)+1;
     setSyncStatus('ok');
     document.getElementById('loading-overlay').classList.add('hidden');
@@ -437,7 +438,13 @@ function deletePedido(id) {
 }
 
 // ── TITLE ─────────────────────────────────────────────────────────────────────
-window.guardarTitulo=function(){ localStorage.setItem('apartados_titulo_v1',document.getElementById('titulo-control').value); subscribeToDB(); };
+// Espera a que termines de escribir antes de cambiar de control
+let tituloTimer=null;
+window.guardarTitulo=function(){
+  localStorage.setItem('apartados_titulo_v1',document.getElementById('titulo-control').value);
+  clearTimeout(tituloTimer);
+  tituloTimer=setTimeout(subscribeToDB,700);
+};
 const savedTitulo=localStorage.getItem('apartados_titulo_v1');
 if(savedTitulo) document.getElementById('titulo-control').value=savedTitulo;
 
