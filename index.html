@@ -157,6 +157,11 @@
   .pendientes-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:9px; margin-top:1rem; }
   .pchip { background:var(--bg); border-radius:var(--radius); padding:10px 14px; border:1px solid var(--border); }
   .pchip-name { font-size:11px; color:var(--text-muted); margin-bottom:3px; line-height:1.3; }
+  .especiales { margin-top:1.25rem; }
+  .esp-row { display:flex; gap:10px; padding:9px 0; border-top:1px solid var(--border); font-size:14px; }
+  .esp-row:first-of-type { border-top:none; }
+  .esp-hora { font-family:'DM Mono',monospace; color:var(--text-muted); min-width:44px; }
+  .esp-nota { color:var(--text-muted); }
   .pchip-num { font-size:24px; font-weight:600; font-family:'DM Mono',monospace; color:var(--text); }
   .pchip-num.cero { color:var(--success); }
 
@@ -279,6 +284,10 @@
   <div class="pendientes-section">
     <div class="section-title">Pendientes por producto</div>
     <div class="pendientes-grid" id="pendientes-grid"></div>
+    <div class="especiales" id="especiales-wrap">
+      <div class="section-title">Pendientes con indicaciones especiales</div>
+      <div id="especiales-list"></div>
+    </div>
   </div>
 </div>
 
@@ -457,6 +466,7 @@ const CATALOGO = {
   'ESMACH':{nombre:'Espuma de Mango Chico',precio:450},'ESMAME':{nombre:'Espuma de Mango Mediano',precio:575},
   'ESMAGR':{nombre:'Espuma de Mango Grande',precio:900},'ESMA45':{nombre:'Espuma de Mango Extra 45p',precio:1580},
   'ESIN':{nombre:'Espuma Individual',precio:75},
+  'ESINFR':{nombre:'Espuma Individual de Fresa',precio:75},'ESINDU':{nombre:'Espuma Individual de Durazno',precio:75},
   'BERCH':{nombre:'Berlinés Chico',precio:345},'BERME':{nombre:'Berlinés Mediano',precio:495},
   'BERGR':{nombre:'Berlinés Grande',precio:770},'BER45':{nombre:'Berlinés Extra 45p',precio:1115},
   'BER60':{nombre:'Berlinés Extra 60p',precio:1345},'BER75':{nombre:'Berlinés Extra 75p',precio:1630},
@@ -512,6 +522,7 @@ const CATALOGO = {
   'RODA':{nombre:'Rosca de Dátil',precio:520},'ROES':{nombre:'Rosca Española',precio:365},
   'ZUFRU':{nombre:'Zurich Fruta',precio:495},'GALL':{nombre:'Galleta (pieza)',precio:50},
   'MANT':{nombre:'Mantecada',precio:145},'GELA':{nombre:'Gelatina',precio:270},
+  'GELACA':{nombre:'Gelatina de Cajeta',precio:270},'GELAFR':{nombre:'Gelatina de Fresa',precio:270},'GELAMC':{nombre:'Gelatina de Menta con Chocolate',precio:270},
   'GELAI':{nombre:'Gelatina Individual',precio:40},'BOLME':{nombre:'Bolsa Merenguitos',precio:40},
   'MACA':{nombre:'Macaron (caja 6)',precio:200},'PALE':{nombre:'Paleta',precio:45},
   'ENJA':{nombre:'Enjambre (caja 6)',precio:90},
@@ -859,8 +870,21 @@ function renderOrders(){
   }).join('');
 }
 
+// Quita de las notas lo que es forma de pago; deja letreros, congelado, sabores, etc.
+function notaEspecial(n){
+  return String(n||'').split(/[.\n;]+/).map(s=>s.trim())
+    .filter(s=>s && !/pagad|pago|tarjeta|d[eé]bito|cr[eé]dito|efectivo|transferencia|anticipo/i.test(s)).join('. ');
+}
+function renderEspeciales(pend){
+  const wrap=document.getElementById('especiales-wrap'), el=document.getElementById('especiales-list');
+  const lista=pend.map(p=>({p,nota:notaEspecial(p.notas)})).filter(x=>x.nota)
+    .sort((a,b)=>(a.p.hora||'99').localeCompare(b.p.hora||'99'));
+  wrap.style.display=lista.length?'':'none';
+  el.innerHTML=lista.map(({p,nota})=>`<div class="esp-row"><span class="esp-hora">${esc(p.hora||'')}</span><span><b>${esc(p.nombre)}</b> · ${esc((p.productos||[]).map(x=>x.nombre).join(', '))}<br><span class="esp-nota">${esc(nota)}</span></span></div>`).join('');
+}
 function renderPendientes(){
   const pend=pedidos.filter(p=>!p.entregado), conteo={};
+  renderEspeciales(pend);
   pend.forEach(p=>{
     (p.productos||[]).forEach(pr=>{ const k=pr.nombre.trim(); conteo[k]=(conteo[k]||0)+1; });
   });
